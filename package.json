@@ -1,0 +1,14 @@
+{
+  "name": "5-min-redirects",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "npm run build:pages && npm run build:assets",
+    "build:pages": "node generate-site.cjs",
+    "build:assets": "node build-assets.cjs && tailwindcss -i ./site.css -o ./assets/site.css --minify"
+  },
+  "devDependencies": {
+    "@fontsource/raleway": "^5.3.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "subjects": [
+    { "id": "cv", "name": "Компютърно зрение", "url": "https://forms.gle/ZkA8LCSnUcYCcdMk6", "image": "cv/background.jpeg" },
+    { "id": "db", "name": "Бази данни", "url": "https://docs.google.com/presentation/d/1TM0hndpANFH-bJsYWIvmjdAHNwdWTAuTdjw9T0bxigg/edit?usp=sharing", "image": "db/background.jpeg" },
+    { "id": "infs", "name": "Информационни системи", "url": "https://docs.google.com/presentation/d/1f-xCkmIdEsyyhSOdOaJdhLPMYuuXYaxW/edit?usp=sharing&ouid=114387103709174438398&rtpof=true&sd=true", "image": "infs/background.jpeg" },
+    { "id": "oop", "name": "Обектно-ориентирано програмиране", "url": "https://forms.gle/6yQ7Sx1auPnqgNnD6", "image": "oop/background.jpeg" }
+  ],
+  "temporary": {
+    "id": "temporary",
+    "name": "Временен редирект",
+    "url": "https://docs.google.com/presentation/d/1Wt-QXnz1EBmh1XZ7UtqAr1PvMV3Iz8ovATFxkX82Qxg/edit?usp=sharing"
+  }
+}

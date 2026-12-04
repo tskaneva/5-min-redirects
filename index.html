@@ -4,51 +4,37 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tsvetelina Kaneva's 5 min exercises</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Raleway', sans-serif;
-        }
-        .content {
-            opacity: 1;
-            transition: opacity 0.5s ease;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-    <div class="content" id="main-content">
-        <h1 class="text-4xl text-center font-bold my-[40px]">Tsvetelina Kaneva's 5 min questions</h1>
-        
-    <div class="flex flex-wrap justify-center gap-4 p-4">
-            <a href="cv/" class="folder-link relative h-[150px] w-[250px] bg-cover bg-center text-white shadow-lg rounded-lg overflow-hidden" style="background-image: url('cv/background.jpeg');">
-                  <div class="absolute inset-0 bg-black/25 hover:bg-black/40 transition-all duration-300"></div>  
-                  <span class="absolute bottom-2 left-0 w-full text-center text-lg font-medium">Компютърно зрение</span>
-                </a>
-                      <a href="db/" class="folder-link relative h-[150px] w-[250px] bg-cover bg-center text-white shadow-lg rounded-lg overflow-hidden" style="background-image: url('db/background.jpeg');">
-                  <div class="absolute inset-0 bg-black/25 hover:bg-black/40 transition-all duration-300"></div>  
-                  <span class="absolute bottom-2 left-0 w-full text-center text-lg font-medium">Бази данни</span>
-                </a>
-                      <a href="infs/" class="folder-link relative h-[150px] w-[250px] bg-cover bg-center text-white shadow-lg rounded-lg overflow-hidden" style="background-image: url('infs/background.jpeg');">
-                  <div class="absolute inset-0 bg-black/25 hover:bg-black/40 transition-all duration-300"></div>  
-                  <span class="absolute bottom-2 left-0 w-full text-center text-lg font-medium">Информационни системи</span>
-                </a>
-                      <a href="oop/" class="folder-link relative h-[150px] w-[250px] bg-cover bg-center text-white shadow-lg rounded-lg overflow-hidden" style="background-image: url('oop/background.jpeg');">
-                  <div class="absolute inset-0 bg-black/25 hover:bg-black/40 transition-all duration-300"></div>  
-                  <span class="absolute bottom-2 left-0 w-full text-center text-lg font-medium">Обектно-ориентирано програмиране</span>
-                </a>
-        </div>
-        <div class="flex justify-center p-4">
-            <a href="https://docs.google.com/presentation/d/1Wt-QXnz1EBmh1XZ7UtqAr1PvMV3Iz8ovATFxkX82Qxg/edit?usp=sharing" class="folder-link relative h-[150px] w-[250px] bg-gray-700 text-white shadow-lg rounded-lg overflow-hidden">
-                <div class="absolute inset-0 bg-black/25 hover:bg-black/40 transition-all duration-300"></div>
-                <span class="absolute bottom-2 left-0 w-full text-center text-lg font-medium">Временен редирект</span>
+    <h1 class="text-center font-bold">Tsvetelina Kaneva's 5 min questions</h1>
+    <div class="cards">
+            <a href="cv/?v=dc7abbf54ab3" class="card" style="background-image: url('cv/background.jpeg');">
+                <span class="overlay"></span>
+                <span class="label">Компютърно зрение</span>
+            </a>
+            <a href="db/?v=b0ed188d4914" class="card" style="background-image: url('db/background.jpeg');">
+                <span class="overlay"></span>
+                <span class="label">Бази данни</span>
+            </a>
+            <a href="infs/?v=cd14c7ea82bf" class="card" style="background-image: url('infs/background.jpeg');">
+                <span class="overlay"></span>
+                <span class="label">Информационни системи</span>
+            </a>
+            <a href="oop/?v=e13a2693a173" class="card" style="background-image: url('oop/background.jpeg');">
+                <span class="overlay"></span>
+                <span class="label">Обектно-ориентирано програмиране</span>
+            </a>
+    </div>
+        <div class="cards">
+            <a href="temporary/?v=15316cb1072f" class="card">
+                <span class="overlay"></span>
+                <span class="label">Временен редирект</span>
             </a>
         </div>
-        <footer class="text-center text-gray-500 mt-10 text-sm">
-            Auto-generated on 4.12.2026
-        </footer>
-    </div>
+    <footer>
+        <div>Последно генериране: 4.12.2026 г., 16:23 ч. (София)</div>
+        <button class="refresh" type="button" onclick="window.location.href = window.location.pathname + '?refresh=' + new Date().getTime();">Обнови страницата</button>
+    </footer>
 </body>
 </html>

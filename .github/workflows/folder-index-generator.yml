@@ -42,15 +42,15 @@ jobs:
         if: steps.assets-cache.outputs.cache-hit != 'true'
         run: npm run build:assets
       - name: Prepare site artifact
-        run: |
-          mkdir -p "$RUNNER_TEMP/site"
-          rsync -a --exclude=.git --exclude=.github --exclude=node_modules ./ "$RUNNER_TEMP/site/"
+        run: npm run prepare:site
+      - name: Check generated site
+        run: npm test
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ runner.temp }}/site
+          path: dist
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

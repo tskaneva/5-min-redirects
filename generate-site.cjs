@@ -3,21 +3,43 @@ const path = require('path');
 const { createHash } = require('crypto');
 
 const config = JSON.parse(fs.readFileSync('subjects.json', 'utf8'));
+if (!Array.isArray(config.subjects)) throw new Error('subjects must be an array');
 const subjects = config.subjects;
 const entries = [...subjects, ...(config.temporary ? [config.temporary] : [])];
 const ids = new Set();
+const output = 'dist';
+const images = new Set();
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 for (const item of entries) {
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(item.id) || ids.has(item.id)) throw new Error(`Invalid or duplicate subject id: ${item.id}`);
+  if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(item.id) || item.id === 'assets' || ids.has(item.id)) throw new Error(`Invalid or duplicate subject id: ${item.id}`);
   ids.add(item.id);
+  if (typeof item.url !== 'string') throw new Error(`Missing URL for ${item.id}`);
   const url = new URL(item.url);
   if (!['https:', 'http:'].includes(url.protocol)) throw new Error(`Invalid URL for ${item.id}`);
   if (typeof item.name !== 'string' || !item.name.trim()) throw new Error(`Missing name for ${item.id}`);
-  if (item.image && !/^[a-zA-Z0-9_./-]+$/.test(item.image)) throw new Error(`Invalid image path for ${item.id}`);
+  if (item.image !== undefined) {
+    if (typeof item.image !== 'string' || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)*$/.test(item.image) || item.image.split('/').includes('..') || item.image.split('/').includes('.') || ['assets', 'dist', 'node_modules'].includes(item.image.split('/')[0])) throw new Error(`Invalid image path for ${item.id}`);
+    if (!fs.existsSync(item.image) || !fs.statSync(item.image).isFile()) throw new Error(`Image not found for ${item.id}: ${item.image}`);
+    const resolved = fs.realpathSync(item.image);
+    if (!resolved.startsWith(fs.realpathSync('.') + path.sep)) throw new Error(`Image outside repository: ${item.image}`);
+    images.add(item.image);
+  }
+}
+
+// Clean only the dedicated output directory, never source directories.
+fs.rmSync(output, { recursive: true, force: true });
+fs.mkdirSync(output, { recursive: true });
+for (const image of images) {
+  const dest = path.join(output, image);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.copyFileSync(image, dest);
+}
+for (const item of entries) {
+  const url = new URL(item.url);
   const destination = escapeHtml(url.href);
-  fs.mkdirSync(item.id, { recursive: true });
-  fs.writeFileSync(path.join(item.id, 'index.html'), `<!DOCTYPE html>
+  fs.mkdirSync(path.join(output, item.id), { recursive: true });
+  fs.writeFileSync(path.join(output, item.id, 'index.html'), `<!DOCTYPE html>
 <html lang="bg">
 <head>
     <meta charset="UTF-8">
@@ -42,7 +64,7 @@ function card(item) {
 }
 const generatedAt = new Intl.DateTimeFormat('bg-BG', { timeZone: 'Europe/Sofia', dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
 const temporary = config.temporary ? `\n        <div class="cards">\n${card(config.temporary)}\n        </div>` : '';
-fs.writeFileSync('index.html', `<!DOCTYPE html>
+fs.writeFileSync(path.join(output, 'index.html'), `<!DOCTYPE html>
 <html lang="bg">
 <head>
     <meta charset="UTF-8">

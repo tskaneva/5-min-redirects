@@ -6,9 +6,5 @@
     { "id": "oop", "name": "Обектно-ориентирано програмиране", "url": "https://forms.gle/6yQ7Sx1auPnqgNnD6", "image": "oop/background.jpeg" }
   ],
   "temporary": 
-  {
-    "id": "form",
-    "name": "Анкета",
-    "url": "https://forms.gle/kQcGEyTuxeWzu1uT8"
-  }
+  {}
 }

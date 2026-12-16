@@ -5,11 +5,7 @@
     { "id": "infs", "name": "Информационни системи", "url": "https://docs.google.com/presentation/d/1f-xCkmIdEsyyhSOdOaJdhLPMYuuXYaxW/edit?usp=sharing&ouid=114387103709174438398&rtpof=true&sd=true", "image": "infs/background.jpeg" },
     { "id": "oop", "name": "Обектно-ориентирано програмиране", "url": "https://forms.gle/6yQ7Sx1auPnqgNnD6", "image": "oop/background.jpeg" }
   ],
-  "temporary": {
-    "id": "temporary",
-    "name": "Изпит - ИС - 2 част",
-    "url": "https://drive.google.com/file/d/1sXyeN4Uirf7is_B2V3NJEZELtKC-8mtU/view?usp=sharing"
-  },
+  "temporary": 
   {
     "id": "form",
     "name": "Анкета",

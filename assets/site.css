@@ -12,6 +12,7 @@
 body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0; font-family: Raleway, sans-serif; }
 h1 { font-size: 36px; line-height: 40px; font-weight: 700; text-align: center; margin: 40px 0; }
 .cards { text-align: center; padding: 8px; }
+.card[hidden] { display: none; }
 .card { position: relative; display: inline-block; vertical-align: top; width: 250px; height: 150px; margin: 8px; background: #374151 center / cover; border-radius: 8px; overflow: hidden; color: white; text-decoration: none; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1); }
 .overlay { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, .25); transition: background .3s; }
 .card:hover .overlay { background: rgba(0, 0, 0, .4); }

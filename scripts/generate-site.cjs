@@ -3,7 +3,8 @@ const path = require('path');
 const { createHash } = require('crypto');
 const { isSubjectId, readSiteConfig, readTextConfig } = require('./site-config.cjs');
 
-const { subjects, extraLinks, warnings = [] } = fs.existsSync('subjects.txt')
+const usesTextConfig = fs.existsSync('subjects.txt');
+const { subjects, extraLinks, warnings = [] } = usesTextConfig
   ? readTextConfig(fs.readFileSync('subjects.txt', 'utf8'))
   : readSiteConfig(fs.readFileSync('subjects.json', 'utf8'));
 for (const warning of warnings) console.warn(warning);
@@ -15,6 +16,13 @@ const ids = new Set();
 const output = 'dist';
 const images = new Set();
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+const isScheduled = item => usesTextConfig && Boolean(item.availableAt);
+const scheduleAttributes = item => `data-available-at="${item.availableAt}"${item.availableUntil ? ` data-available-until="${item.availableUntil}"` : ''}`;
+const sofiaTime = new Intl.DateTimeFormat('bg-BG', {
+  timeZone: 'Europe/Sofia',
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+});
 
 for (const item of entries) {
   if (!item || typeof item !== 'object' || !isSubjectId(item.id) || ids.has(item.id)) throw new Error(`Invalid or duplicate subject id: ${item?.id}`);
@@ -45,31 +53,37 @@ for (const image of images) {
 for (const item of entries) {
   const url = new URL(item.url);
   const destination = escapeHtml(url.href);
+  const scheduled = isScheduled(item);
   fs.mkdirSync(path.join(output, item.id), { recursive: true });
   fs.writeFileSync(path.join(output, item.id, 'index.html'), `<!DOCTYPE html>
 <html lang="bg">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="0; url=${destination}">
+    ${scheduled ? '<script src="../assets/scheduled-link.js" defer></script>' : `<meta http-equiv="refresh" content="0; url=${destination}">`}
     <title>Пренасочване…</title>
 </head>
 <body>
-    <p>Пренасочване… Ако страницата не се отвори, <a href="${destination}">отворете връзката</a>.</p>
+    ${scheduled
+    ? `<p ${scheduleAttributes(item)} data-redirect="${destination}">Връзката се отваря на ${escapeHtml(sofiaTime.format(new Date(item.availableAt)))} (София).</p>`
+    : `<p>Пренасочване… Ако страницата не се отвори, <a href="${destination}">отворете връзката</a>.</p>`}
 </body>
 </html>
 `);
 }
 
 function card(item) {
-  const version = createHash('sha256').update(item.url).digest('hex').slice(0, 12);
+  const scheduled = isScheduled(item);
+  const versionInput = scheduled ? [item.url, item.availableAt, item.availableUntil].filter(Boolean).join('\n') : item.url;
+  const version = createHash('sha256').update(versionInput).digest('hex').slice(0, 12);
   const image = item.image ? ` style="background-image: url('${escapeHtml(item.image)}');"` : '';
-  return `            <a href="${encodeURIComponent(item.id)}/?v=${version}" class="card"${image}>
+  return `            <a href="${encodeURIComponent(item.id)}/?v=${version}" class="card"${image}${scheduled ? ` ${scheduleAttributes(item)} hidden` : ''}>
                 <span class="overlay"></span>
                 <span class="label">${escapeHtml(item.name)}</span>
             </a>`;
 }
-const generatedAt = new Intl.DateTimeFormat('bg-BG', { timeZone: 'Europe/Sofia', dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+const generatedAt = new Date();
+const revision = /^[0-9a-f]{7,40}$/.test(process.env.GITHUB_SHA ?? '') ? process.env.GITHUB_SHA.slice(0, 7) : '';
 const extraCards = extraLinks.length ? `\n        <div class="cards">\n${extraLinks.map(card).join('\n')}\n        </div>` : '';
 fs.writeFileSync(path.join(output, 'index.html'), `<!DOCTYPE html>
 <html lang="bg">
@@ -103,6 +117,7 @@ fs.writeFileSync(path.join(output, 'index.html'), `<!DOCTYPE html>
     </script>
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="stylesheet" href="assets/site.css">
+    ${entries.some(isScheduled) ? '<script src="assets/scheduled-link.js" defer></script>' : ''}
 </head>
 <body>
     <h1 class="text-center font-bold">Петминутни упражнения</h1>
@@ -110,7 +125,7 @@ fs.writeFileSync(path.join(output, 'index.html'), `<!DOCTYPE html>
 ${subjects.map(card).join('\n')}
     </div>${extraCards}
     <div class="page-controls">
-        <div>Последно генериране: ${escapeHtml(generatedAt)} (София)</div>
+        <div>Последно генериране: <time datetime="${generatedAt.toISOString()}">${escapeHtml(sofiaTime.format(generatedAt))}</time> (София)${revision ? ` · Версия ${revision}` : ''}</div>
         <button class="refresh" type="button" onclick="window.location.href = window.location.pathname + '?refresh=' + new Date().getTime();">Обнови страницата</button>
     </div>
     <footer>

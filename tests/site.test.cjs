@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
+const { runInNewContext } = require('node:vm');
 const { readTextConfig } = require('../scripts/site-config.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -20,12 +21,19 @@ test('published site contains every configured card, redirect, image and styles'
   assert.deepEqual(fs.readFileSync(path.join(dist, 'assets', 'favicon.png')), fs.readFileSync(path.join(root, 'assets', 'favicon.png')));
   assert.ok(fs.statSync(path.join(dist, 'assets', 'fonts', 'raleway-cyrillic-400-normal.woff2')).isFile());
   for (const item of entries) {
-    const version = createHash('sha256').update(item.url).digest('hex').slice(0, 12);
+    const version = createHash('sha256').update([item.url, item.availableAt, item.availableUntil].filter(Boolean).join('\n')).digest('hex').slice(0, 12);
     assert.ok(html.includes(`href="${item.id}/?v=${version}"`));
     const page = fs.readFileSync(path.join(dist, item.id, 'index.html'), 'utf8');
     const destination = escapeHtml(new URL(item.url).href);
-    assert.ok(page.includes(`content="0; url=${destination}"`));
-    assert.ok(page.includes(`href="${destination}"`));
+    if (item.availableAt) {
+      assert.ok(html.includes(`data-available-at="${item.availableAt}"`));
+      if (item.availableUntil) assert.ok(html.includes(`data-available-until="${item.availableUntil}" hidden`));
+      assert.ok(page.includes(`data-redirect="${destination}"`));
+      assert.ok(!page.includes('http-equiv="refresh"'));
+    } else {
+      assert.ok(page.includes(`content="0; url=${destination}"`));
+      assert.ok(page.includes(`href="${destination}"`));
+    }
     const image = item.image ?? `links/${item.id}/background.jpeg`;
     if (fs.existsSync(path.join(root, image))) {
       assert.deepEqual(fs.readFileSync(path.join(dist, image)), fs.readFileSync(path.join(root, image)));
@@ -34,7 +42,9 @@ test('published site contains every configured card, redirect, image and styles'
   }
 });
 
-test('generator rejects invalid data and removes stale generated pages', t => {
+test('generator validates legacy JSON and removes stale generated pages', {
+  skip: !fs.existsSync(path.join(root, 'node_modules', 'jsonc-parser')),
+}, t => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'redirect-build-'));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   const valid = { subjects: [{ id: 'example', name: 'Example', url: 'https://example.com/?a=1&b=2' }] };
@@ -126,4 +136,88 @@ test('Text config skips malformed rows in previews and blocks publishing', t => 
   for (const id of ['first', 'third', 'form']) assert.ok(fs.existsSync(path.join(temp, 'dist', id, 'index.html')));
   for (const id of ['broken', 'invalid-url', 'temporary', 'previous']) assert.ok(!fs.existsSync(path.join(temp, 'dist', id)));
   assert.match(fs.readFileSync(path.join(temp, 'dist/index.html'), 'utf8'), /Първи \| пример/);
+});
+
+test('ordinary and temporary links use the HTTP Date header to open and close', async t => {
+  const script = fs.readFileSync(path.join(root, 'assets', 'scheduled-link.js'), 'utf8');
+  const config = [
+    'cv | https://example.com/cv | 2026-12-18T14:30+02:00 | 2026-12-18T14:30:10+02:00 | Компютърно зрение',
+    'db | https://example.com/db | Бази данни',
+    'temporary | https://example.com/quiz | 2026-12-18T14:30+02:00 | 2026-12-18T14:30:10+02:00 | Упражнение',
+  ].join('\n');
+  const { subjects, extraLinks, warnings } = readTextConfig(config);
+  assert.deepEqual(warnings, []);
+  const { availableAt, availableUntil } = extraLinks[0];
+  assert.equal(availableAt, '2026-12-18T12:30:00.000Z');
+  assert.equal(availableUntil, '2026-12-18T12:30:10.000Z');
+  assert.equal(subjects[0].availableAt, availableAt);
+  assert.equal(subjects[0].availableUntil, availableUntil);
+  assert.equal(subjects[1].availableAt, undefined);
+  assert.equal(extraLinks[0].name, 'Упражнение');
+  const openEnded = readTextConfig('cv | https://example.com/cv | 2026-12-18T14:30+02:00 | | Компютърно зрение');
+  assert.deepEqual(openEnded.warnings, []);
+  assert.equal(openEnded.subjects[0].availableAt, availableAt);
+  assert.equal(openEnded.subjects[0].availableUntil, undefined);
+  assert.equal(openEnded.subjects[0].name, 'Компютърно зрение');
+  assert.match(readTextConfig('cv | https://example.com/cv | 2026-12-18T14:30').warnings[0], /часово отместване/);
+  const reversed = readTextConfig('temporary | https://example.com/quiz\n@temporary | 2026-12-18T14:30+02:00 | 2026-12-18T14:29+02:00');
+  assert.match(reversed.warnings[0], /Крайният час трябва да е след началния/);
+  assert.match(readTextConfig('@temporary | 2026-12-18T14:30').warnings[0], /subjects\.txt:1:/);
+  assert.match(readTextConfig('@temporary | 2026-12-18T14:30+02:00').warnings[0], /задайте адрес/);
+
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'redirect-schedule-'));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(temp, 'subjects.txt'), config);
+  fs.cpSync(path.join(root, 'links', 'cv'), path.join(temp, 'links', 'cv'), { recursive: true });
+  const build = spawnSync(process.execPath, [path.join(root, 'scripts', 'generate-site.cjs'), '--strict'], {
+    cwd: temp,
+    encoding: 'utf8',
+  });
+  assert.equal(build.status, 0, build.stderr);
+  const index = fs.readFileSync(path.join(temp, 'dist/index.html'), 'utf8');
+  assert.match(index, /href="cv\/\?v=[^"]+"[^>]+url\('links\/cv\/background\.jpeg'\)[^>]+data-available-until="[^"]+" hidden/);
+  assert.match(index, /href="cv\/\?v=[^"]+"[^>]+ hidden>\s*<span class="overlay"><\/span>\s*<span class="label">Компютърно зрение<\/span>/);
+  assert.match(fs.readFileSync(path.join(temp, 'dist/cv/index.html'), 'utf8'), /data-redirect="https:\/\/example\.com\/cv"/);
+  assert.match(fs.readFileSync(path.join(temp, 'dist/db/index.html'), 'utf8'), /http-equiv="refresh"/);
+  assert.ok(fs.existsSync(path.join(temp, 'dist/links/cv/background.jpeg')));
+
+  const card = { dataset: { availableAt, availableUntil }, hidden: true };
+  const page = { dataset: { availableAt, availableUntil, redirect: extraLinks[0].url } };
+  let date = 'Fri, 18 Dec 2026 12:29:55 GMT';
+  const requests = [];
+  const redirects = [];
+  const timers = [];
+  runInNewContext(script, {
+    document: {
+      currentScript: { src: 'https://example.com/assets/scheduled-link.js' },
+      querySelectorAll: () => [card, page],
+    },
+    location: { replace: url => redirects.push(url) },
+    fetch: async (url, options) => {
+      requests.push([url.href, options.method, options.cache]);
+      return { ok: true, headers: { get: name => name === 'Date' ? date : null } };
+    },
+    setTimeout: (callback, delay) => timers.push({ callback, delay }),
+    URL,
+    AbortSignal,
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(card.hidden, true);
+  assert.deepEqual(redirects, []);
+  assert.equal(timers[0]?.delay, 5000);
+  assert.match(requests[0][0], /^https:\/\/example\.com\/assets\/scheduled-link\.js\?clock=/);
+  assert.deepEqual(requests[0].slice(1), ['HEAD', 'no-store']);
+
+  date = 'Fri, 18 Dec 2026 12:30:00 GMT';
+  await timers.shift().callback();
+  assert.equal(card.hidden, false);
+  assert.deepEqual(redirects, ['https://example.com/quiz']);
+  assert.equal(timers[0]?.delay, 10000);
+
+  date = 'Fri, 18 Dec 2026 12:30:10 GMT';
+  await timers.shift().callback();
+  assert.equal(card.hidden, true);
+  assert.match(page.textContent, /вече е затворена/);
+  assert.deepEqual(redirects, ['https://example.com/quiz']);
+  assert.equal(timers.length, 0);
 });

@@ -1,9 +1,15 @@
 const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
-const { readSiteConfig } = require('./site-config.cjs');
+const { isSubjectId, readSiteConfig, readTextConfig } = require('./site-config.cjs');
 
-const { subjects, extraLinks } = readSiteConfig(fs.readFileSync('subjects.json', 'utf8'));
+const { subjects, extraLinks, warnings = [] } = fs.existsSync('subjects.txt')
+  ? readTextConfig(fs.readFileSync('subjects.txt', 'utf8'))
+  : readSiteConfig(fs.readFileSync('subjects.json', 'utf8'));
+for (const warning of warnings) console.warn(warning);
+if (warnings.length && (process.argv.includes('--strict') || process.env.GITHUB_ACTIONS === 'true')) {
+  throw new Error('Публикуването изисква всички редове в subjects.txt да са валидни.');
+}
 const entries = [...subjects, ...extraLinks];
 const ids = new Set();
 const output = 'dist';
@@ -11,12 +17,14 @@ const images = new Set();
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 for (const item of entries) {
-  if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(item.id) || item.id === 'assets' || ids.has(item.id)) throw new Error(`Invalid or duplicate subject id: ${item?.id}`);
+  if (!item || typeof item !== 'object' || !isSubjectId(item.id) || ids.has(item.id)) throw new Error(`Invalid or duplicate subject id: ${item?.id}`);
   ids.add(item.id);
   if (typeof item.url !== 'string') throw new Error(`Missing URL for ${item.id}`);
   const url = new URL(item.url);
   if (!['https:', 'http:'].includes(url.protocol)) throw new Error(`Invalid URL for ${item.id}`);
   if (typeof item.name !== 'string' || !item.name.trim()) throw new Error(`Missing name for ${item.id}`);
+  const defaultImage = `links/${item.id}/background.jpeg`;
+  if (item.image === undefined && fs.existsSync(defaultImage)) item.image = defaultImage;
   if (item.image !== undefined) {
     if (typeof item.image !== 'string' || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)*$/.test(item.image) || item.image.split('/').includes('..') || item.image.split('/').includes('.') || ['assets', 'dist', 'node_modules'].includes(item.image.split('/')[0])) throw new Error(`Invalid image path for ${item.id}`);
     if (!fs.existsSync(item.image) || !fs.statSync(item.image).isFile()) throw new Error(`Image not found for ${item.id}: ${item.image}`);
@@ -93,6 +101,7 @@ fs.writeFileSync(path.join(output, 'index.html'), `<!DOCTYPE html>
         }
     }
     </script>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -100,10 +109,15 @@ fs.writeFileSync(path.join(output, 'index.html'), `<!DOCTYPE html>
     <div class="cards">
 ${subjects.map(card).join('\n')}
     </div>${extraCards}
-    <footer>
-        <p>Автор: <a href="https://tskaneva.com/">Цветелина Кънева</a>, преподавател в Русенския университет „Ангел Кънчев“.</p>
+    <div class="page-controls">
         <div>Последно генериране: ${escapeHtml(generatedAt)} (София)</div>
         <button class="refresh" type="button" onclick="window.location.href = window.location.pathname + '?refresh=' + new Date().getTime();">Обнови страницата</button>
+    </div>
+    <footer>
+        <div class="footer-credits">
+            <p>Автор: <a href="https://tskaneva.com/">Цветелина Кънева</a>, преподавател в Русенския университет „Ангел Кънчев“.</p>
+            <p class="project-link"><a href="https://github.com/tskaneva/5-min-redirects">Код на проекта в GitHub</a></p>
+        </div>
     </footer>
 </body>
 </html>

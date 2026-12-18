@@ -1,0 +1,9 @@
+# код | адрес | заглавие (по избор)
+cv | https://forms.gle/ZkA8LCSnUcYCcdMk6 | Компютърно зрение
+db | https://docs.google.com/presentation/d/1TM0hndpANFH-bJsYWIvmjdAHNwdWTAuTdjw9T0bxigg/edit?usp=sharing | Бази данни
+infs | https://docs.google.com/presentation/d/1KvkKd1kdRD72kAOh6HeGTl740H33HtaYbH91Y70Jx4I/edit?usp=sharing | Информационни системи
+oop | https://forms.gle/6yQ7Sx1auPnqgNnD6 | Обектно-ориентирано програмиране
+
+# Празен адрес скрива временната връзка или анкетата.
+temporary |
+form |

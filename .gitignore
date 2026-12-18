@@ -1,5 +1,6 @@
 .DS_Store
 
 node_modules/
-assets/
+/.site-assets/
+/assets/fonts/
 dist/

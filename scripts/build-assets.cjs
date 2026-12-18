@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const output = path.join('assets', 'fonts');
+const output = path.join('.site-assets', 'fonts');
 fs.mkdirSync(output, { recursive: true });
 for (const subset of ['latin', 'cyrillic']) {
   for (const weight of [400, 500, 700]) {

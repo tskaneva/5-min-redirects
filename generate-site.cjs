@@ -1,18 +1,17 @@
 const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
+const { readSiteConfig } = require('./site-config.cjs');
 
-const config = JSON.parse(fs.readFileSync('subjects.json', 'utf8'));
-if (!Array.isArray(config.subjects)) throw new Error('subjects must be an array');
-const subjects = config.subjects;
-const entries = [...subjects, ...(config.temporary ? [config.temporary] : [])];
+const { subjects, extraLinks } = readSiteConfig(fs.readFileSync('subjects.json', 'utf8'));
+const entries = [...subjects, ...extraLinks];
 const ids = new Set();
 const output = 'dist';
 const images = new Set();
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 for (const item of entries) {
-  if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(item.id) || item.id === 'assets' || ids.has(item.id)) throw new Error(`Invalid or duplicate subject id: ${item.id}`);
+  if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(item.id) || item.id === 'assets' || ids.has(item.id)) throw new Error(`Invalid or duplicate subject id: ${item?.id}`);
   ids.add(item.id);
   if (typeof item.url !== 'string') throw new Error(`Missing URL for ${item.id}`);
   const url = new URL(item.url);
@@ -63,21 +62,46 @@ function card(item) {
             </a>`;
 }
 const generatedAt = new Intl.DateTimeFormat('bg-BG', { timeZone: 'Europe/Sofia', dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
-const temporary = config.temporary ? `\n        <div class="cards">\n${card(config.temporary)}\n        </div>` : '';
+const extraCards = extraLinks.length ? `\n        <div class="cards">\n${extraLinks.map(card).join('\n')}\n        </div>` : '';
 fs.writeFileSync(path.join(output, 'index.html'), `<!DOCTYPE html>
 <html lang="bg">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tsvetelina Kaneva's 5 min exercises</title>
+    <title>Цветелина Кънева | Петминутни упражнения</title>
+    <meta name="description" content="Петминутни упражнения от Цветелина Кънева (Tsvetelina Kaneva), преподавател в Русенския университет „Ангел Кънчев“.">
+    <meta name="author" content="Цветелина Кънева">
+    <link rel="canonical" href="https://5-mins.tskaneva.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="bg_BG">
+    <meta property="og:title" content="Цветелина Кънева | Петминутни упражнения">
+    <meta property="og:description" content="Петминутни упражнения от Цветелина Кънева (Tsvetelina Kaneva), преподавател в Русенския университет „Ангел Кънчев“.">
+    <meta property="og:url" content="https://5-mins.tskaneva.com/">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Цветелина Кънева | Петминутни упражнения",
+        "url": "https://5-mins.tskaneva.com/",
+        "inLanguage": "bg",
+        "creator": {
+            "@type": "Person",
+            "name": "Цветелина Кънева",
+            "alternateName": "Tsvetelina Kaneva",
+            "url": "https://tskaneva.com/",
+            "sameAs": "https://e-organisation.uni-ruse.bg/services/api/View/Person/tskaneva?language=en"
+        }
+    }
+    </script>
     <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-    <h1 class="text-center font-bold">Tsvetelina Kaneva's 5 min questions</h1>
+    <h1 class="text-center font-bold">Петминутни упражнения</h1>
     <div class="cards">
 ${subjects.map(card).join('\n')}
-    </div>${temporary}
+    </div>${extraCards}
     <footer>
+        <p>Автор: <a href="https://tskaneva.com/">Цветелина Кънева</a>, преподавател в Русенския университет „Ангел Кънчев“.</p>
         <div>Последно генериране: ${escapeHtml(generatedAt)} (София)</div>
         <button class="refresh" type="button" onclick="window.location.href = window.location.pathname + '?refresh=' + new Date().getTime();">Обнови страницата</button>
     </footer>

@@ -9,17 +9,30 @@
 - `id` — адресът на страницата, например `db` означава `/db/`. Използвайте уникален идентификатор с малки латински букви, цифри и тирета, започващ с буква или цифра. Промяната му променя адреса.
 - `name` — текстът върху картата.
 - `url` — пълният адрес, към който посетителят се пренасочва; трябва да започва с `https://` или `http://`.
-- `image` — незадължителен път към изображение в хранилището, например `db/background.jpeg`. Без него картата е с тъмен фон. Самият файл на изображението трябва да е наличен в хранилището.
+- `image` — незадължителен път към изображение в хранилището, например `links/db/background.jpeg`. Без него картата е с тъмен фон. Самият файл на изображението трябва да е наличен в хранилището.
 
 Пример за запис в масива:
 
 ```json
-{ "id": "math", "name": "Математика", "url": "https://example.com/lesson", "image": "math/background.jpeg" }
+{ "id": "math", "name": "Математика", "url": "https://example.com/lesson", "image": "links/math/background.jpeg" }
 ```
 
 Добавете запетая между записите, но не и след последния запис. `assets` е запазен идентификатор. При промяна на име или адрес е достатъчно да редактирате съответните полета. За нов предмет добавете запис; ако използвате изображение, добавете и него.
 
-Обектът `temporary` описва отделната карта под предметите и използва същите полета. За да я скриете, може да зададете `"temporary": null` или да премахнете полето, като запазите валиден JSON.
+### Временна връзка и анкета
+
+В `subjects.json` може да добавите анкета, като въведете само адреса. Полетата `temporary` и `form` стоят до `subjects`, в същия JSON обект. Краят на файла може да изглежда така:
+
+```json
+  ],
+  "temporary": {},
+  "form": "https://forms.gle/ВАШИЯТ_ФОРМУЛЯР"
+}
+```
+
+Анкетата ще се отвори на `/form/`, а временната връзка по подразбиране е на `/temporary/`. И за двете е достатъчно да въведете адреса. За собствено заглавие използвайте обект с полета `url` и `name`. Ако `name` липсва или е празно, картата се показва със заглавие „Липсва име“. Това важи и за записите в `subjects`.
+
+За да скриете която и да е от двете връзки, оставете `{}`, `null` или празен адрес. Можете и да премахнете съответното поле.
 
 ### Какво става след промяна
 
@@ -61,17 +74,17 @@ npm run build
 - `id` — the page path; for example, `db` means `/db/`. Use a unique identifier containing lowercase Latin letters, digits and hyphens, starting with a letter or digit. Changing it changes the address.
 - `name` — the label on the card.
 - `url` — the full redirect destination; it must start with `https://` or `http://`.
-- `image` — an optional path to an image in the repository, such as `db/background.jpeg`. Without it the card has a dark background. The image file itself must exist in the repository.
+- `image` — an optional path to an image in the repository, such as `links/db/background.jpeg`. Without it the card has a dark background. The image file itself must exist in the repository.
 
 Example array entry:
 
 ```json
-{ "id": "math", "name": "Mathematics", "url": "https://example.com/lesson", "image": "math/background.jpeg" }
+{ "id": "math", "name": "Mathematics", "url": "https://example.com/lesson", "image": "links/math/background.jpeg" }
 ```
 
 Put commas between entries, but not after the last entry. `assets` is a reserved identifier. To change a name or destination, edit the corresponding fields. To add a subject, add an entry and, if used, its image.
 
-The `temporary` object describes the separate card below the subjects and uses the same fields. To hide it, set `"temporary": null` or remove the property while keeping valid JSON.
+The optional `temporary` and `form` properties sit alongside `subjects` and create separate cards below the subjects. Each accepts a URL string or an object with `url` and an optional `name`. The default paths are `/temporary/` and `/form/`. A missing or blank name displays “Липсва име” for any card. To hide either optional card, omit the property or use `{}`, `null`, or a blank URL.
 
 ### What happens after a change
 

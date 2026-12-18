@@ -5,13 +5,14 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
+const { readSiteConfig } = require('../site-config.cjs');
 
 const root = path.resolve(__dirname, '..');
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 test('published site contains every configured card, redirect, image and styles', () => {
-  const config = JSON.parse(fs.readFileSync(path.join(root, 'subjects.json'), 'utf8'));
-  const entries = [...config.subjects, ...(config.temporary ? [config.temporary] : [])];
+  const { subjects, extraLinks } = readSiteConfig(fs.readFileSync(path.join(root, 'subjects.json'), 'utf8'));
+  const entries = [...subjects, ...extraLinks];
   const dist = path.join(root, 'dist');
   const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
   assert.ok(fs.statSync(path.join(dist, 'assets', 'site.css')).isFile());
@@ -31,6 +32,7 @@ test('generator rejects invalid data and removes stale generated pages', t => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'redirect-build-'));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   fs.copyFileSync(path.join(root, 'generate-site.cjs'), path.join(temp, 'generate-site.cjs'));
+  fs.copyFileSync(path.join(root, 'site-config.cjs'), path.join(temp, 'site-config.cjs'));
   const valid = { subjects: [{ id: 'example', name: 'Example', url: 'https://example.com/?a=1&b=2' }] };
   const run = config => {
     fs.writeFileSync(path.join(temp, 'subjects.json'), JSON.stringify(config));
@@ -42,6 +44,29 @@ test('generator rejects invalid data and removes stale generated pages', t => {
   fs.writeFileSync(path.join(temp, 'dist/old/index.html'), 'stale');
   assert.equal(run(valid).status, 0);
   assert.equal(fs.existsSync(path.join(temp, 'dist/old')), false);
+  assert.equal(run({
+    ...valid,
+    temporary: { id: 'temporary', name: 'Изпит', url: 'https://example.com/temporary' },
+    form: 'https://example.com/form',
+  }).status, 0);
+  const html = fs.readFileSync(path.join(temp, 'dist/index.html'), 'utf8');
+  assert.match(html, /Изпит/);
+  assert.match(html, /Липсва име/);
+  assert.match(fs.readFileSync(path.join(temp, 'dist/form/index.html'), 'utf8'), /https:\/\/example\.com\/form/);
+  assert.ok(fs.existsSync(path.join(temp, 'dist/temporary/index.html')));
+  for (const temporary of [{}, { id: 'temporary', name: ' ', url: '' }, null]) {
+    assert.equal(run({ ...valid, temporary }).status, 0);
+    assert.equal(fs.existsSync(path.join(temp, 'dist/temporary')), false);
+    assert.equal(fs.existsSync(path.join(temp, 'dist/form')), false);
+  }
+  assert.notEqual(run({ ...valid, form: 'javascript:alert(1)' }).status, 0);
+  assert.equal(run({
+    subjects: [{ ...valid.subjects[0], name: ' ' }],
+    temporary: { url: 'https://example.com/temporary' },
+    form: { name: null, url: 'https://example.com/form' },
+  }).status, 0);
+  const unnamed = fs.readFileSync(path.join(temp, 'dist/index.html'), 'utf8');
+  assert.equal(unnamed.match(/>Липсва име</g)?.length, 3);
   for (const entry of [
     { ...valid.subjects[0], image: 'missing/background.jpeg' },
     { ...valid.subjects[0], url: 'javascript:alert(1)' },
